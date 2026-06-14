@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#1A1A1A"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+<meta name="apple-mobile-web-app-title" content="歷史市場"/>
+<title>歷史市場 — 역사 주식 시뮬레이터</title>
+<link rel="manifest" href="#" id="manifest-link"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#F7F3E8;font-family:'Noto Serif KR',Georgia,'Times New Roman',serif}
+#app{height:100vh;display:flex;flex-direction:column;overflow:hidden;max-width:480px;margin:0 auto;position:relative}
+
+/* ── MASTHEAD ── */
+#masthead{background:#1A1A1A;color:#F7F3E8;text-align:center;padding:8px 12px 6px;flex-shrink:0}
+#masthead .logo{font-size:22px;font-weight:900;letter-spacing:3px}
+#masthead .sub{font-size:9px;letter-spacing:4px;color:#C8B88A;margin-top:2px}
+
+/* ── TICKER ── */
+#ticker{background:#C8102E;color:#fff;font-size:10px;padding:4px 0;overflow:hidden;white-space:nowrap;flex-shrink:0}
+#ticker-inner{display:inline-block;animation:ticker 30s linear infinite;padding-left:100%}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+
+/* ── HUD ── */
+#hud{background:#fff;border-bottom:2px solid #1A1A1A;padding:6px 12px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;gap:4px}
+.hud-item{text-align:center}
+.hud-label{font-size:8px;color:#888;letter-spacing:1px;font-family:sans-serif}
+.hud-val{font-size:13px;font-weight:700}
+.hud-divider{width:1px;background:#D9D3C2;height:24px}
+#return-badge{font-size:12px;font-weight:700;padding:3px 8px;border:1.5px solid;border-radius:0}
+
+/* ── SCROLL AREA ── */
+#scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px}
+#scroll::-webkit-scrollbar{width:3px}
+#scroll::-webkit-scrollbar-thumb{background:#C8B88A}
+
+/* ── CARDS ── */
+.card{background:#fff;border:2px solid #1A1A1A;margin-bottom:12px}
+.card-header{background:#1A1A1A;color:#F7F3E8;padding:7px 12px;display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:1px}
+.card-body{padding:14px}
+.tag-pill{font-size:9px;letter-spacing:2px;padding:2px 8px;color:#fff}
+
+/* ── NEWS ── */
+.headline{font-size:22px;font-weight:900;line-height:1.2;border-bottom:2px solid #1A1A1A;padding-bottom:10px;margin-bottom:8px}
+.subhead{font-size:12px;font-style:italic;color:#444;border-bottom:1px solid #C8B88A;padding-bottom:8px;margin-bottom:10px}
+.body-text{font-size:12px;line-height:1.9;color:#222}
+.hint-box{margin-top:10px;padding:8px 10px;background:#F7F3E8;border:1px solid #C8B88A;font-size:11px;color:#7A5C2A;font-style:italic}
+
+/* ── WORLDLINE BADGE ── */
+.worldline{display:inline-block;font-size:9px;letter-spacing:2px;padding:3px 10px;margin-bottom:10px;border:1px solid}
+
+/* ── PORTFOLIO ── */
+.stock-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stock-card{border:1px solid #D9D3C2;padding:8px;background:#F7F3E8;cursor:pointer;transition:border-color .15s}
+.stock-card.selected{border:2px solid #1A1A1A;background:#fff}
+.stock-card:active{opacity:.8}
+.stock-name{font-size:10px;color:#555;font-family:sans-serif}
+.stock-ticker{font-size:13px;font-weight:700}
+.stock-price{font-size:11px;color:#1a6b1a;font-family:sans-serif}
+.stock-change{font-size:10px;font-family:sans-serif}
+
+/* ── ORDER ── */
+.order-tabs{display:flex;border:1.5px solid #1A1A1A;margin-bottom:12px}
+.order-tab{flex:1;padding:9px;border:none;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;letter-spacing:1px;transition:background .15s}
+.order-tab.buy{background:#1a6b1a;color:#fff}
+.order-tab.sell{background:#C8102E;color:#fff}
+.order-tab.inactive{background:#fff;color:#aaa}
+
+.slider-wrap{margin-bottom:10px}
+.slider-label{display:flex;justify-content:space-between;font-size:11px;margin-bottom:5px;font-family:sans-serif}
+input[type=range]{width:100%;accent-color:#1A1A1A;height:4px;cursor:pointer}
+.pct-btns{display:flex;justify-content:space-between;margin-top:6px}
+.pct-btn{padding:4px 0;border:1px solid #C8B88A;background:transparent;font-size:10px;font-family:sans-serif;cursor:pointer;flex:1;margin:0 2px;color:#555}
+.pct-btn.active{background:#1A1A1A;color:#F7F3E8;border-color:#1A1A1A}
+
+.exec-btn{width:100%;padding:12px;border:none;font-size:14px;font-weight:700;font-family:inherit;letter-spacing:2px;cursor:pointer;margin-bottom:8px}
+.exec-btn.buy{background:#1a6b1a;color:#fff}
+.exec-btn.sell{background:#C8102E;color:#fff}
+.exec-btn:active{opacity:.85;transform:scale(.99)}
+
+.pos-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:#1A1A1A;border:1px solid #1A1A1A}
+.pos-cell{background:#fff;padding:8px;text-align:center}
+.pos-cell-label{font-size:9px;color:#888;font-family:sans-serif;margin-bottom:2px}
+.pos-cell-val{font-size:12px;font-weight:700;font-family:sans-serif}
+
+/* ── SCENARIO CHOICE ── */
+.scenario-btn{width:100%;text-align:left;padding:11px 12px;border:1.5px solid #D9D3C2;background:#fff;margin-bottom:8px;cursor:pointer;font-family:inherit;font-size:12px;line-height:1.5;transition:border-color .15s}
+.scenario-btn:active{background:#F7F3E8}
+.scenario-btn .sc-tag{display:inline-block;font-size:9px;padding:2px 6px;margin-bottom:4px;letter-spacing:1px;font-family:sans-serif;color:#fff}
+.scenario-btn .sc-title{font-size:13px;font-weight:700;display:block;margin-bottom:2px}
+.scenario-btn .sc-desc{font-size:11px;color:#555;line-height:1.6}
+.scenario-btn .sc-impact{font-size:11px;font-weight:700;margin-top:4px;font-family:sans-serif}
+
+/* ── RESULT ── */
+.result-header{text-align:center;padding:14px;border-bottom:1px solid #D9D3C2}
+.result-scenario{font-size:18px;font-weight:900;margin-bottom:4px}
+.result-change{font-size:32px;font-weight:900;font-family:sans-serif}
+.result-desc{font-size:12px;color:#555;line-height:1.7;margin-top:8px}
+.stock-result-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#D9D3C2;margin-top:12px}
+.stock-result-cell{background:#fff;padding:8px 10px}
+.src-name{font-size:10px;color:#888;font-family:sans-serif}
+.src-change{font-size:14px;font-weight:700;font-family:sans-serif}
+.src-price{font-size:10px;color:#555;font-family:sans-serif}
+
+/* ── LOADING ── */
+.loading-overlay{position:absolute;inset:0;background:rgba(247,243,232,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100}
+.loading-spinner{width:40px;height:40px;border:3px solid #D9D3C2;border-top-color:#C8102E;border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:13px;color:#555;text-align:center;line-height:1.8}
+
+/* ── GAMEOVER ── */
+.go-title{font-size:26px;font-weight:900;text-align:center;margin-bottom:4px}
+.go-return{font-size:44px;font-weight:900;text-align:center;font-family:sans-serif}
+.go-label{font-size:12px;color:#888;text-align:center;font-family:sans-serif;margin-bottom:14px}
+.log-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dotted #D9D3C2;font-size:10px;gap:6px;align-items:center;font-family:sans-serif}
+.log-year{color:#888;min-width:36px}
+.log-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#333}
+.log-change{font-weight:700;min-width:48px;text-align:right}
+
+/* ── NAV BUTTONS ── */
+.nav-btn{width:100%;padding:13px;border:none;font-size:13px;font-weight:700;font-family:inherit;letter-spacing:2px;cursor:pointer;margin-bottom:8px}
+.nav-btn.dark{background:#1A1A1A;color:#F7F3E8}
+.nav-btn.red{background:#C8102E;color:#fff}
+.nav-btn:active{opacity:.85}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1A1A1A;color:#F7F3E8;padding:8px 18px;font-size:12px;border-radius:0;opacity:0;transition:opacity .3s;pointer-events:none;z-index:200;white-space:nowrap}
+#toast.show{opacity:1}
+
+/* ── PROGRESS BAR ── */
+#progress-bar{display:flex;gap:2px;padding:6px 12px;background:#F7F3E8;border-bottom:1px solid #D9D3C2;flex-shrink:0}
+.prog-seg{flex:1;height:3px;background:#D9D3C2}
+.prog-seg.done{background:#1A1A1A}
+.prog-seg.current{background:#C8102E}
+
+/* ── WORLDLINE TREE ── */
+.wl-indicator{font-size:10px;color:#888;font-family:sans-serif;padding:4px 12px;background:#F7F3E8;border-bottom:1px solid #D9D3C2;flex-shrink:0;letter-spacing:1px}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeSlide{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeSlide .3s ease-out}
+@keyframes flashGreen{0%,100%{background:#fff}50%{background:#e8ffe8}}
+@keyframes flashRed{0%,100%{background:#fff}50%{background:#ffe8e8}}
+.flash-green{animation:flashGreen .6s}
+.flash-red{animation:flashRed .6s}
+
+/* ── INSTALL BANNER ── */
+#install-banner{background:#1a3a6b;color:#fff;padding:8px 14px;font-size:11px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+#install-banner button{background:#C8B88A;color:#1A1A1A;border:none;padding:5px 10px;font-size:10px;font-weight:700;cursor:pointer;font-family:sans-serif}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="masthead">
+    <div class="logo">歷史市場</div>
+    <div class="sub">HISTORY MARKET · 역사 주식 시뮬레이터</div>
+  </div>
+  <div id="install-banner" style="display:none">
+    <span>📱 홈 화면에 추가하면 앱처럼 사용 가능합니다</span>
+    <button onclick="installApp()">설치</button>
+  </div>
+  <div id="ticker"><div id="ticker-inner">역사의 흐름 속에서 당신의 선택이 결과를 바꿉니다 · HISTORY MARKET TIMES · 1950~2023 대한민국 경제 대서사 ·&nbsp;&nbsp;&nbsp;</div></div>
+  <div id="hud">
+    <div class="hud-item">
+      <div class="hud-label">현금</div>
+      <div class="hud-val" id="hud-cash" style="color:#1a3a6b">₩1,000만</div>
+    </div>
+    <div class="hud-divider"></div>
+    <div class="hud-item">
+      <div class="hud-label">주식평가</div>
+      <div class="hud-val" id="hud-portfolio" style="color:#1a6b1a">₩0</div>
+    </div>
+    <div class="hud-divider"></div>
+    <div class="hud-item">
+      <div class="hud-label">총자산</div>
+      <div class="hud-val" id="hud-total">₩1,000만</div>
+    </div>
+    <div class="hud-divider"></div>
+    <div id="return-badge">+0.0%</div>
+  </div>
+  <div id="progress-bar"></div>
+  <div id="wl-indicator" class="wl-indicator">세계선: 정사(正史)</div>
+  <div id="scroll"></div>
+  <div id="loading-overlay" class="loading-overlay" style="display:none">
+    <div class="loading-spinner"></div>
+    <div class="loading-text" id="loading-text">AI가 시나리오를<br>생성하는 중입니다...</div>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// STOCKS
+// ══════════════════════════════════════════
+const STOCKS = [
+  { id:"SEC",  name:"삼성전자",    sector:"반도체",  basePrice:1000,  color:"#1a3a6b" },
+  { id:"SKH",  name:"SK하이닉스", sector:"반도체",  basePrice:800,   color:"#1a3a6b" },
+  { id:"HMC",  name:"현대자동차", sector:"자동차",  basePrice:600,   color:"#3a6b1a" },
+  { id:"KIA",  name:"기아",        sector:"자동차",  basePrice:400,   color:"#3a6b1a" },
+  { id:"PSC",  name:"POSCO홀딩스",sector:"철강",    basePrice:500,   color:"#6b3a1a" },
+  { id:"LGE",  name:"LG전자",      sector:"전자",    basePrice:450,   color:"#1a6b6b" },
+  { id:"KAK",  name:"카카오",      sector:"플랫폼",  basePrice:300,   color:"#f0b900" },
+  { id:"KBF",  name:"KB금융",      sector:"금융",    basePrice:350,   color:"#6b1a3a" },
+  { id:"CJL",  name:"CJ제일제당",  sector:"소비재",  basePrice:280,   color:"#6b6b1a" },
+  { id:"HHI",  name:"한국조선해양",sector:"조선",    basePrice:320,   color:"#1a5a6b" },
+  { id:"KPO",  name:"한국전력",    sector:"에너지",  basePrice:200,   color:"#5a1a6b" },
+  { id:"CEL",  name:"셀트리온",    sector:"바이오",  basePrice:260,   color:"#1a6b3a" },
+];
+
+// ══════════════════════════════════════════
+// ROOT EVENTS (분기 시작점들)
+// ══════════════════════════════════════════
+const ROOT_EVENTS = [
+  {
+    id:"E1950",
+    year:1950, month:"6월 25일",
+    tag:"전쟁", tagColor:"#8B0000",
+    headline:"北, 38선 전면 남침 개시",
+    subhead:"UN군 개입 여부 불투명 — 서울 함락 3일째",
+    body:"북한 인민군이 소련제 T-34 전차를 앞세워 38선 전역에서 기습 남침을 감행했다. 서울이 72시간 만에 함락되고 피난민 행렬이 한강 이남을 뒤덮고 있다. 이승만 대통령은 부산으로 피신했으며 UN 안전보장이사회는 긴급 소집됐다.",
+    hint:"전쟁은 어떤 자산에 기회를 여는가",
+    worldline:"정사",
+    // 플레이어가 선택하는 시나리오 (대안 역사 포함)
+    choices:[
+      { id:"C1", label:"실제 역사: UN군 참전, 인천상륙작전 성공", tag:"정사", color:"#1a3a6b",
+        desc:"맥아더 장군의 기습 상륙으로 전세 역전. 인천~서울 수복 후 압록강까지 진격.",
+        stockImpacts:{ SEC:+5, SKH:+5, HMC:+30, KIA:+25, PSC:+55, LGE:+10, KAK:-10, KBF:+15, CJL:+20, HHI:+45, KPO:+30, CEL:-5 },
+        nextWorldline:"정사·반격",
+        nextEventId:"E1961_real"
+      },
+      { id:"C2", label:"대안1: 김재규 거사 실패, 쿠데타 좌절", tag:"대안", color:"#8B0000",
+        desc:"인민군 저항이 예상보다 강해 UN군 개입이 지연된다. 미국 내 파병 반대 여론이 고조되면서 한반도 분쟁이 국제화되지 않는 최악의 시나리오가 전개된다.",
+        stockImpacts:{ SEC:-50, SKH:-50, HMC:-60, KIA:-60, PSC:-40, LGE:-50, KAK:-70, KBF:-55, CJL:-45, HHI:-40, KPO:-30, CEL:-60 },
+        nextWorldline:"대안·UN불참",
+        nextEventId:"E1950_alt_noun"
+      },
+      { id:"C3", label:"대안2: 미국이 한국을 직접 통치령으로 편입", tag:"극단", color:"#4a006b",
+        desc:"트루먼 행정부가 '한반도 완충지대' 해법으로 남한을 미군정 직접통치령으로 선언. 이승만 정부는 망명정부로 전락한다.",
+        stockImpacts:{ SEC:-20, SKH:-20, HMC:-30, KIA:-30, PSC:-10, LGE:-20, KAK:-80, KBF:-40, CJL:-35, HHI:+60, KPO:+20, CEL:-30 },
+        nextWorldline:"대안·미군정",
+        nextEventId:"E1950_alt_usgov"
+      },
+    ]
+  },
+  {
+    id:"E1979",
+    year:1979, month:"10월 26일",
+    tag:"정치", tagColor:"#1a3a6b",
+    headline:"박정희 대통령, 중앙정보부장 총탄에 서거",
+    subhead:"18년 유신 체제 붕괴 — 권력 공백 속 군부 움직임 포착",
+    body:"박정희 대통령이 궁정동 안가에서 김재규 중앙정보부장의 총탄에 서거했다. 18년간 이어진 유신 체제가 한순간에 막을 내렸다. 차지철 경호실장도 사망했으며, 군 내부에서는 전두환 보안사령관이 사건을 주도적으로 수사하기 시작했다.",
+    hint:"권력 공백 — 다음 권력은 누구에게 가는가",
+    worldline:"정사",
+    choices:[
+      { id:"C1", label:"실제 역사: 전두환 12·12 쿠데타 성공", tag:"정사", color:"#1a3a6b",
+        desc:"전두환 보안사령관이 12·12 군사 반란으로 실권을 장악. 5공화국 출범과 함께 3저 호황이 시작된다.",
+        stockImpacts:{ SEC:+40, SKH:+35, HMC:+50, KIA:+45, PSC:+30, LGE:+35, KAK:-10, KBF:+25, CJL:+20, HHI:+40, KPO:+15, CEL:+5 },
+        nextWorldline:"정사·5공",
+        nextEventId:"E1987_real"
+      },
+      { id:"C2", label:"대안1: 김재규가 민주화 선언, 과도정부 수립", tag:"대안", color:"#8B0000",
+        desc:"김재규가 즉각 계엄을 해제하고 민주화 선거를 약속한다. 군부가 분열하고 정치 불안이 이어지지만 민주주의가 10년 앞당겨진다.",
+        stockImpacts:{ SEC:-15, SKH:-15, HMC:-20, KIA:-20, PSC:-10, LGE:-10, KAK:+5, KBF:-25, CJL:-10, HHI:-15, KPO:+5, CEL:+15 },
+        nextWorldline:"대안·조기민주화",
+        nextEventId:"E1979_alt_democracy"
+      },
+      { id:"C3", label:"대안2: 북한, 혼란 틈타 2차 남침 개시", tag:"극단", color:"#4a006b",
+        desc:"김일성이 남한의 정치 혼란을 틈타 2차 남침을 감행한다. 미국이 즉각 개입하지만 서울이 다시 위기에 처하고, 핵전쟁 위협까지 고조된다.",
+        stockImpacts:{ SEC:-80, SKH:-80, HMC:-75, KIA:-75, PSC:-50, LGE:-80, KAK:-90, KBF:-70, CJL:-60, HHI:-30, KPO:-40, CEL:-70 },
+        nextWorldline:"대안·2차전쟁",
+        nextEventId:"E1979_alt_war"
+      },
+      { id:"C4", label:"대안3: 중국이 개입, 한반도 공산화", tag:"극단", color:"#6b0000",
+        desc:"소련의 지원을 받은 북한과 함께 중국 인민지원군이 다시 참전. 미국이 전략핵 사용을 검토하는 냉전 최고조 사태.",
+        stockImpacts:{ SEC:-90, SKH:-90, HMC:-90, KIA:-90, PSC:-70, LGE:-90, KAK:-95, KBF:-85, CJL:-75, HHI:-50, KPO:-60, CEL:-85 },
+        nextWorldline:"대안·공산화위기",
+        nextEventId:"E1979_alt_communist"
+      },
+    ]
+  },
+  {
+    id:"E1997",
+    year:1997, month:"11월 21일",
+    tag:"금융위기", tagColor:"#8B0000",
+    headline:"한국, IMF에 구제금융 공식 신청",
+    subhead:"환율 달러당 2,000원 돌파 — 대기업 줄도산 초읽기",
+    body:"임창열 경제부총리가 국제통화기금(IMF)에 550억 달러의 구제금융을 신청했다고 발표했다. 원달러 환율이 2,000원을 돌파했으며 기아·한보·해태 등 대기업의 연쇄 부도가 이어지고 있다. '국가 부도 위기'라는 말이 현실이 됐다.",
+    hint:"국가 부도 위기 — 지금이 세기의 매수 기회인가",
+    worldline:"정사",
+    choices:[
+      { id:"C1", label:"실제 역사: 금 모으기 운동, V자 대반등", tag:"정사", color:"#1a3a6b",
+        desc:"국민적 위기 극복 의지. 1999년 코스피 1,000 재탈환. 저가 매수 대성공.",
+        stockImpacts:{ SEC:+120, SKH:+110, HMC:+80, KIA:+75, PSC:+60, LGE:+90, KAK:+5, KBF:+100, CJL:+50, HHI:+70, KPO:+40, CEL:+30 },
+        nextWorldline:"정사·IMF극복",
+        nextEventId:"E2008_real"
+      },
+      { id:"C2", label:"대안1: IMF 구제금융 거부, 모라토리엄 선언", tag:"대안", color:"#8B0000",
+        desc:"김대중 당선인이 IMF 조건을 거부하고 채무 지불 유예를 선언. 국제 금융 시장에서 한국이 퇴출된다.",
+        stockImpacts:{ SEC:-85, SKH:-85, HMC:-80, KIA:-80, PSC:-70, LGE:-82, KAK:-90, KBF:-90, CJL:-65, HHI:-70, KPO:-50, CEL:-75 },
+        nextWorldline:"대안·모라토리엄",
+        nextEventId:"E1997_alt_moratorium"
+      },
+      { id:"C3", label:"대안2: 삼성·현대가 국가 인수, 재벌공화국", tag:"대안", color:"#6b4a00",
+        desc:"이건희·정주영이 공동으로 국가 부채를 인수하고 사실상 재벌이 국정을 장악하는 초유의 사태. 한국이 '재벌공화국'으로 전환된다.",
+        stockImpacts:{ SEC:+200, SKH:+50, HMC:+180, KIA:-30, PSC:-20, LGE:+80, KAK:-80, KBF:-60, CJL:-40, HHI:-30, KPO:-20, CEL:-50 },
+        nextWorldline:"대안·재벌공화국",
+        nextEventId:"E1997_alt_chaebol"
+      },
+    ]
+  },
+  {
+    id:"E2020",
+    year:2020, month:"3월 19일",
+    tag:"팬데믹", tagColor:"#5a006b",
+    headline:"코스피 1,457 — 코로나 팬데믹 폭락",
+    subhead:"동학개미 역대 최대 순매수 — 봉쇄령 전국 확산",
+    body:"코로나19 팬데믹 선언 후 코스피가 한 달 새 35% 폭락해 1,457을 기록했다. 그러나 개인 투자자들이 역대 최대 규모의 순매수로 맞불을 놓고 있다. 각국 중앙은행은 전례 없는 양적완화를 쏟아붓고 있다. 백신 개발까지는 최소 18개월이 필요하다고 WHO는 발표했다.",
+    hint:"세기의 폭락 — 동학개미의 선택이 옳았는가",
+    worldline:"정사",
+    choices:[
+      { id:"C1", label:"실제 역사: 양적완화+동학개미, 코스피 3,300", tag:"정사", color:"#1a3a6b",
+        desc:"역대 최대 유동성 공급. 2021년 코스피 사상 최고가 3,316 달성.",
+        stockImpacts:{ SEC:+80, SKH:+120, HMC:+60, KIA:+90, PSC:+40, LGE:+70, KAK:+200, KBF:+50, CJL:+30, HHI:+45, KPO:+20, CEL:+180 },
+        nextWorldline:"정사·V자반등",
+        nextEventId:"E2023_real"
+      },
+      { id:"C2", label:"대안1: 바이러스 변이로 팬데믹 5년 지속", tag:"대안", color:"#8B0000",
+        desc:"오미크론보다 치명적인 변이가 연속 출현. 국경 봉쇄 5년. 비대면 기업만 생존한다.",
+        stockImpacts:{ SEC:-20, SKH:+30, HMC:-60, KIA:-65, PSC:-50, LGE:+10, KAK:+300, KBF:-40, CJL:-20, HHI:-55, KPO:-30, CEL:+250 },
+        nextWorldline:"대안·팬데믹장기화",
+        nextEventId:"E2020_alt_long"
+      },
+      { id:"C3", label:"대안2: 한국이 세계 최초 백신 개발, 바이오 강국 도약", tag:"대안", color:"#1a6b3a",
+        desc:"셀트리온·삼성바이오로직스가 6개월 만에 mRNA 백신 개발에 성공. 한국이 전 세계에 백신을 수출하며 바이오 강국으로 도약.",
+        stockImpacts:{ SEC:+30, SKH:+20, HMC:+10, KIA:+10, PSC:+5, LGE:+15, KAK:+50, KBF:+20, CJL:+25, HHI:+10, KPO:+5, CEL:+600 },
+        nextWorldline:"대안·K바이오패권",
+        nextEventId:"E2020_alt_vaccine"
+      },
+    ]
+  },
+];
+
+// ══════════════════════════════════════════
+// FOLLOW-UP EVENTS (분기 후 다음 이벤트)
+// ══════════════════════════════════════════
+const FOLLOWUP_EVENTS = {
+  "E1961_real":{
+    year:1961, tag:"정치·경제", tagColor:"#1a3a6b",
+    headline:"박정희 쿠데타 & 경제개발 5개년 계획",
+    subhead:"수출 드라이브 원년 — 한강의 기적이 시작된다",
+    body:"군사 정권이 경제개발 5개년 계획을 발표하며 수출 주도 성장 전략을 공식화했다. 섬유·화학·철강에 집중 투자가 예고됐다.",
+    hint:"어느 섹터가 국가 주도 성장의 수혜를 받는가",
+  },
+  "E1987_real":{
+    year:1987, tag:"정치·호황", tagColor:"#1a5a1a",
+    headline:"6월 민주항쟁 & 3저 호황 절정",
+    subhead:"직선제 개헌 + 수출 사상 최대 — 코스피 1,000 임박",
+    body:"직선제 개헌이 이루어지고, 저유가·저금리·저달러 3저 호황으로 한국 경제가 날아오른다. 코스피가 사상 처음으로 1,000을 향해 질주하고 있다.",
+    hint:"3저 호황의 끝을 알 수 있는가",
+  },
+  "E2008_real":{
+    year:2008, tag:"금융위기", tagColor:"#8B0000",
+    headline:"리먼 브라더스 파산 — 글로벌 금융위기",
+    subhead:"코스피 40% 폭락 — 100년에 한 번 오는 위기",
+    body:"리먼 브라더스가 6,390억 달러의 부채를 안고 파산보호를 신청했다. 코스피는 한 달 새 40% 폭락. 저가 매수 기회인가, 추가 하락의 서막인가.",
+    hint:"공포가 곧 기회인가",
+  },
+  "E2023_real":{
+    year:2023, tag:"AI혁명", tagColor:"#1a3a6b",
+    headline:"ChatGPT 1억명 돌파 — AI 빅뱅 시대",
+    subhead:"엔비디아 시총 1조달러 — HBM 수퍼사이클 점화",
+    body:"오픈AI의 ChatGPT가 출시 2개월 만에 사용자 1억명을 돌파했다. SK하이닉스 HBM이 엔비디아 GPU에 단독 탑재되며 반도체 수퍼사이클이 다시 점화됐다.",
+    hint:"AI 혁명의 수혜주 — 반도체인가 플랫폼인가",
+  },
+  "E1950_alt_noun":{
+    year:1952, tag:"대안·점령", tagColor:"#6b0000",
+    headline:"[대안역사] 북한 전면 점령 — 남한 임시정부 망명",
+    subhead:"UN 경제 제재 vs 소련 지원 충돌 — 한반도 냉전 최전선",
+    body:"UN군의 개입이 늦어지며 북한이 남한 전역을 점령했다. 이승만 임시정부는 일본 도쿄에서 망명정부를 수립했다. 소련과 미국의 대리전이 본격화됐다.",
+    hint:"점령지 경제 — 살아남을 기업은",
+  },
+  "E1950_alt_usgov":{
+    year:1951, tag:"대안·미군정", tagColor:"#4a006b",
+    headline:"[대안역사] 한반도 미군정 2.0 — 맥아더 총독 취임",
+    subhead:"달러 경제권 편입 — 일본식 고도성장 30년 앞당겨지나",
+    body:"트루먼 행정부가 남한을 '태평양 전략 거점'으로 직접 편입했다. 맥아더 장군이 초대 총독으로 취임했으며 달러화가 공식 통화로 지정됐다.",
+    hint:"미국 자본과 기술 직수혈 — 누가 수혜자인가",
+  },
+  "E1979_alt_democracy":{
+    year:1981, tag:"대안·민주화", tagColor:"#1a5a1a",
+    headline:"[대안역사] 조기 민주화 — 김대중 대통령 당선",
+    subhead:"민주화 10년 앞당겨져 — 재벌 개혁 vs 성장 동력 약화",
+    body:"김재규의 민주화 선언으로 조기 선거가 실시됐다. 김대중이 초대 민선 대통령에 당선됐으나 재벌 규제 강화로 기업 투자가 위축됐다.",
+    hint:"민주화와 경제성장은 양립 가능한가",
+  },
+  "E1979_alt_war":{
+    year:1980, tag:"대안·전쟁", tagColor:"#8B0000",
+    headline:"[대안역사] 北, 2차 남침 개시 — 핵전쟁 위협 고조",
+    subhead:"서울 재함락 위기 — 미국 전술핵 사용 검토",
+    body:"김일성이 남한의 정치 혼란을 틈타 2차 남침을 감행했다. 미국이 즉각 개입했으나 서울은 다시 위기에 처했다. 닉슨 독트린 철회와 함께 전술핵 배치가 논의됐다.",
+    hint:"2차 전쟁 — 살아남는 기업은 어디인가",
+  },
+  "E1979_alt_communist":{
+    year:1980, tag:"대안·공산화", tagColor:"#6b0000",
+    headline:"[대안역사] 한반도 적화 위기 — 미중 핵대치",
+    subhead:"소련·중국 연합군 38선 돌파 — 카터, 핵 버튼 앞에 서다",
+    body:"소련의 지원을 등에 업은 북한·중국 연합군이 압도적 전력으로 밀고 내려왔다. 카터 대통령은 핵 선제 사용 여부를 놓고 NSC 긴급회의를 소집했다.",
+    hint:"세계 3차 대전 직전 — 어떤 자산이 살아남는가",
+  },
+  "E1997_alt_moratorium":{
+    year:1998, tag:"대안·디폴트", tagColor:"#6b0000",
+    headline:"[대안역사] 한국 디폴트 선언 — 국제 금융 퇴출",
+    subhead:"원화 휴지조각 — 달러 1개당 5,000원 돌파",
+    body:"한국이 IMF 조건을 거부하고 채무 지불 유예를 선언했다. 국제 신용평가사들이 한국 국채를 정크본드로 강등했으며 외국 기업들이 일제히 한국 시장을 떠났다.",
+    hint:"국가 디폴트 — 어떤 자산이 가치를 보존하는가",
+  },
+  "E1997_alt_chaebol":{
+    year:1998, tag:"대안·재벌공화국", tagColor:"#6b4a00",
+    headline:"[대안역사] 이건희·정주영 공동 국정 장악",
+    subhead:"삼성·현대가 국가 부채 인수 — '재벌 주식회사 대한민국' 출범",
+    body:"이건희 삼성 회장과 정주영 현대 명예회장이 공동으로 국가 부채 전액을 인수하는 대신 행정권의 실질적 통제권을 확보했다. 대한민국이 사실상 '주식회사'로 전환됐다.",
+    hint:"재벌이 국가를 운영하면 주가는 어떻게 되는가",
+  },
+  "E2020_alt_long":{
+    year:2022, tag:"대안·장기봉쇄", tagColor:"#5a006b",
+    headline:"[대안역사] 팬데믹 5년차 — 비대면 경제 완전 정착",
+    subhead:"오프라인 기업 90% 도산 — 플랫폼·바이오 독점 시대",
+    body:"5년째 이어지는 팬데믹으로 오프라인 경제가 사실상 붕괴했다. 카카오·네이버·셀트리온이 GDP의 40%를 차지하는 초유의 독점 구조가 형성됐다.",
+    hint:"비대면 독점 경제 — 승자독식의 끝은",
+  },
+  "E2020_alt_vaccine":{
+    year:2021, tag:"대안·K바이오", tagColor:"#1a6b3a",
+    headline:"[대안역사] 한국 백신 세계 제패 — 'K-백신 패권' 시대",
+    subhead:"셀트리온 시총 삼성전자 추월 — 바이오 수출 반도체 넘어서",
+    body:"셀트리온이 세계 최초 mRNA 백신 양산에 성공했다. 전 세계 180개국이 한국 백신 공급 계약을 체결했으며 바이오 수출이 반도체를 추월하는 역사적 순간이 도래했다.",
+    hint:"바이오 패권 — 수혜 섹터는 어디인가",
+  },
+};
+
+// ══════════════════════════════════════════
+// GAME STATE
+// ══════════════════════════════════════════
+let state = {
+  cash: 10000000,
+  holdings: {}, // { stockId: { shares, avgPrice } }
+  prices: {},   // { stockId: currentPrice }
+  phase: "splash", // splash|event|portfolio|order|ai_generating|result|gameover
+  eventQueue: [...ROOT_EVENTS],
+  currentEvent: null,
+  currentChoice: null,
+  worldline: "정사",
+  worldlineHistory: [],
+  turn: 0,
+  maxTurns: 6,
+  log: [],
+  selectedStock: null,
+  orderType: "buy",
+  orderPct: 50,
+  aiResult: null,
+  tickerItems: [],
+};
+
+// Init prices
+STOCKS.forEach(s => { state.prices[s.id] = s.basePrice; });
+
+// ══════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════
+function fmt(n){
+  if(n>=1e8) return `₩${(n/1e8).toFixed(1)}억`;
+  if(n>=1e4) return `₩${Math.floor(n/1e4).toLocaleString()}만`;
+  return `₩${Math.floor(n).toLocaleString()}`;
+}
+function fmtP(n){ return `${n>=0?"+":""}${n.toFixed(1)}%`; }
+function fmtShort(n){
+  if(Math.abs(n)>=1e8) return `${(n/1e8).toFixed(1)}억`;
+  if(Math.abs(n)>=1e4) return `${Math.floor(n/1e4)}만`;
+  return Math.floor(n).toLocaleString();
+}
+
+function portfolioValue(){
+  return Object.entries(state.holdings).reduce((sum,[id,h])=>{
+    return sum + h.shares * (state.prices[id]||0);
+  }, 0);
+}
+function totalAsset(){ return state.cash + portfolioValue(); }
+function returnRate(){ return (totalAsset()-10000000)/10000000*100; }
+
+function updateHUD(){
+  const pv = portfolioValue();
+  const ta = totalAsset();
+  const rr = returnRate();
+  document.getElementById("hud-cash").textContent = fmt(state.cash);
+  document.getElementById("hud-portfolio").textContent = fmt(pv);
+  document.getElementById("hud-total").textContent = fmt(ta);
+  const badge = document.getElementById("return-badge");
+  badge.textContent = fmtP(rr);
+  badge.style.color = rr>=0?"#1a6b1a":"#C8102E";
+  badge.style.borderColor = rr>=0?"#1a6b1a":"#C8102E";
+  document.getElementById("wl-indicator").textContent = `세계선: ${state.worldline} | 턴 ${state.turn}/${state.maxTurns}`;
+}
+
+function updateProgress(){
+  const bar = document.getElementById("progress-bar");
+  bar.innerHTML = "";
+  for(let i=0;i<state.maxTurns;i++){
+    const seg = document.createElement("div");
+    seg.className = "prog-seg" + (i<state.turn?" done":i===state.turn?" current":"");
+    bar.appendChild(seg);
+  }
+}
+
+function setContent(html){ document.getElementById("scroll").innerHTML = html; }
+
+function showLoading(text="AI가 시나리오를\n생성하는 중입니다..."){
+  document.getElementById("loading-overlay").style.display="flex";
+  document.getElementById("loading-text").innerHTML = text.replace(/\n/g,"<br>");
+}
+function hideLoading(){ document.getElementById("loading-overlay").style.display="none"; }
+
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2000);
+}
+
+function addTicker(text){
+  state.tickerItems.push(text);
+  const inner = document.getElementById("ticker-inner");
+  inner.textContent = state.tickerItems.join(" · ") + " · ";
+}
+
+// ══════════════════════════════════════════
+// SCREENS
+// ══════════════════════════════════════════
+function showSplash(){
+  state.phase="splash";
+  setContent(`
+    <div class="fade-in" style="text-align:center;padding:20px 0">
+      <div style="font-size:48px;margin-bottom:8px">📰</div>
+      <div style="font-size:24px;font-weight:900;margin-bottom:6px">歷史市場</div>
+      <div style="font-size:12px;color:#888;margin-bottom:20px;line-height:1.8">
+        1950~2023 한국 역사의 분기점에서<br>당신의 투자 선택이 역사를 바꿉니다.<br>
+        <b>AI가 실시간으로 대안 역사를 생성합니다.</b>
+      </div>
+      <div style="background:#F7F3E8;border:1px solid #C8B88A;padding:14px;margin-bottom:16px;text-align:left">
+        <div style="font-size:11px;font-weight:700;margin-bottom:8px;letter-spacing:1px">■ 게임 방법</div>
+        <div style="font-size:11px;color:#555;line-height:1.9">
+          1. 역사적 사건 뉴스를 읽는다<br>
+          2. 12개 종목(섹터별)에 투자한다<br>
+          3. 실제 역사 또는 대안 역사를 선택<br>
+          4. AI가 선택에 맞는 결과를 생성<br>
+          5. 6번의 역사적 기로에서 최고 수익률 달성
+        </div>
+      </div>
+      <div style="background:#1A1A1A;color:#F7F3E8;padding:10px;margin-bottom:12px;font-size:11px;line-height:1.8;text-align:left">
+        <b>초기 자본: ₩1,000만원</b><br>
+        종목: 삼성전자·SK하이닉스·현대차·기아·POSCO·LG전자·카카오·KB금융·CJ제일제당·한국조선해양·한국전력·셀트리온
+      </div>
+      <button class="nav-btn dark" onclick="startGame()" style="font-size:16px;padding:16px">
+        투자를 시작합니다 →
+      </button>
+    </div>
+  `);
+}
+
+function showEvent(){
+  const ev = state.currentEvent;
+  if(!ev){ showGameOver(); return; }
+  state.phase="event";
+  updateProgress();
+
+  const worldlineBadge = state.worldline !== "정사"
+    ? `<div style="padding:4px 12px;border-bottom:1px solid #D9D3C2;background:#fff8e8">
+        <span style="font-size:9px;color:#8B6914;letter-spacing:1px">⚡ 대안 세계선: ${state.worldline}</span>
+       </div>`
+    : "";
+
+  setContent(`
+    <div class="fade-in">
+      <div class="card">
+        <div class="card-header">
+          <span>${ev.year}년 ${ev.month||""}</span>
+          <span class="tag-pill" style="background:${ev.tagColor||"#333"}">${ev.tag}</span>
+        </div>
+        ${worldlineBadge}
+        <div class="card-body">
+          <div class="headline">${ev.headline}</div>
+          <div class="subhead">${ev.subhead}</div>
+          <div class="body-text">${ev.body}</div>
+          <div class="hint-box">✎ 투자 힌트: ${ev.hint}</div>
+        </div>
+      </div>
+      <button class="nav-btn dark" onclick="showPortfolio()">종목 선택 & 투자 →</button>
+      <button class="nav-btn" style="background:#F7F3E8;color:#1A1A1A;border:1.5px solid #1A1A1A" onclick="showChoices()">투자 없이 역사 선택만 →</button>
+    </div>
+  `);
+}
+
+function showPortfolio(){
+  state.phase="portfolio";
+
+  const stockCards = STOCKS.map(s => {
+    const p = state.prices[s.id];
+    const h = state.holdings[s.id];
+    const sharesHeld = h ? h.shares : 0;
+    const holdVal = sharesHeld * p;
+    const isSelected = state.selectedStock === s.id;
+    return `
+      <div class="stock-card${isSelected?" selected":""}" onclick="selectStock('${s.id}')">
+        <div class="stock-name">${s.sector}</div>
+        <div class="stock-ticker" style="color:${s.color}">${s.name}</div>
+        <div class="stock-price">${fmt(p)}</div>
+        ${sharesHeld>0?`<div class="stock-change" style="color:#1a6b1a">보유 ${fmtShort(holdVal)}</div>`:`<div class="stock-change" style="color:#aaa">미보유</div>`}
+      </div>
+    `;
+  }).join("");
+
+  setContent(`
+    <div class="fade-in">
+      <div class="card">
+        <div class="card-header">
+          <span>■ 포트폴리오</span>
+          <span style="font-size:10px;color:#C8B88A">종목을 선택 후 매매</span>
+        </div>
+        <div class="card-body" style="padding:10px">
+          <div class="stock-grid">${stockCards}</div>
+          <div class="pos-grid">
+            <div class="pos-cell"><div class="pos-cell-label">현금</div><div class="pos-cell-val" style="color:#1a3a6b">${fmt(state.cash)}</div></div>
+            <div class="pos-cell"><div class="pos-cell-label">주식</div><div class="pos-cell-val" style="color:#1a6b1a">${fmt(portfolioValue())}</div></div>
+            <div class="pos-cell"><div class="pos-cell-label">주식비중</div><div class="pos-cell-val">${totalAsset()>0?((portfolioValue()/totalAsset()*100).toFixed(0)):0}%</div></div>
+          </div>
+        </div>
+      </div>
+      ${state.selectedStock ? renderOrderPanel() : `<div style="text-align:center;color:#888;font-size:12px;padding:12px">위에서 종목을 선택하세요</div>`}
+      <button class="nav-btn dark" style="margin-top:8px" onclick="showChoices()">투자 완료 — 역사의 기로로 →</button>
+    </div>
+  `);
+}
+
+function renderOrderPanel(){
+  const s = STOCKS.find(x=>x.id===state.selectedStock);
+  if(!s) return "";
+  const p = state.prices[s.id];
+  const h = state.holdings[s.id];
+  const sharesHeld = h ? h.shares : 0;
+  const buyAmt = state.cash * state.orderPct / 100;
+  const sellAmt = sharesHeld * p * state.orderPct / 100;
+  const dispAmt = state.orderType==="buy" ? buyAmt : sellAmt;
+
+  return `
+    <div class="card" style="margin-top:8px">
+      <div class="card-header">
+        <span>■ ${s.name} 주문</span>
+        <span style="color:#C8B88A">${fmt(p)}/주</span>
+      </div>
+      <div class="card-body">
+        <div class="order-tabs">
+          <button class="order-tab ${state.orderType==="buy"?"buy":"inactive"}" onclick="setOrderType('buy')">▲ 매수</button>
+          <button class="order-tab ${state.orderType==="sell"?"sell":"inactive"}" onclick="setOrderType('sell')">▼ 매도</button>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-label">
+            <span>${state.orderType==="buy"?"현금":"주식"} ${state.orderPct}% 주문</span>
+            <span style="font-weight:700">${fmt(dispAmt)}</span>
+          </div>
+          <input type="range" min="10" max="100" step="10" value="${state.orderPct}"
+            oninput="state.orderPct=+this.value;showPortfolio()"/>
+          <div class="pct-btns">
+            ${[10,25,50,75,100].map(p=>`<button class="pct-btn${state.orderPct===p?" active":""}" onclick="state.orderPct=${p};showPortfolio()">${p}%</button>`).join("")}
+          </div>
+        </div>
+        <button class="exec-btn ${state.orderType}"
+          onclick="executeOrder()">
+          ${state.orderType==="buy"?"▲ 매수 실행":"▼ 매도 실행"}
+        </button>
+        ${sharesHeld>0?`<div style="font-size:10px;text-align:center;color:#888">보유: ${sharesHeld.toFixed(3)}주 (${fmt(sharesHeld*p)})</div>`:""}
+      </div>
+    </div>
+  `;
+}
+
+function selectStock(id){
+  state.selectedStock = id;
+  state.orderPct = 50;
+  showPortfolio();
+}
+
+function setOrderType(t){
+  state.orderType = t;
+  showPortfolio();
+}
+
+function executeOrder(){
+  const s = STOCKS.find(x=>x.id===state.selectedStock);
+  if(!s) return;
+  const p = state.prices[s.id];
+
+  if(state.orderType==="buy"){
+    const spend = state.cash * state.orderPct / 100;
+    if(spend < 1000){ toast("현금이 부족합니다"); return; }
+    const newShares = spend / p;
+    if(!state.holdings[s.id]) state.holdings[s.id] = {shares:0, avgPrice:p};
+    const h = state.holdings[s.id];
+    h.avgPrice = (h.shares*h.avgPrice + newShares*p) / (h.shares+newShares);
+    h.shares += newShares;
+    state.cash -= spend;
+    toast(`${s.name} 매수 ${fmt(spend)}`);
+  } else {
+    const h = state.holdings[s.id];
+    if(!h||h.shares<=0){ toast("보유 주식이 없습니다"); return; }
+    const sellShares = h.shares * state.orderPct / 100;
+    const gain = sellShares * p;
+    h.shares -= sellShares;
+    if(h.shares < 0.0001) delete state.holdings[s.id];
+    state.cash += gain;
+    toast(`${s.name} 매도 ${fmt(gain)}`);
+  }
+  updateHUD();
+  showPortfolio();
+}
+
+function showChoices(){
+  const ev = state.currentEvent;
+  state.phase="choices";
+
+  const choiceButtons = (ev.choices||[]).map((c,i)=>(`
+    <button class="scenario-btn" onclick="selectChoice(${i})">
+      <span class="sc-tag" style="background:${c.color||"#333"}">${c.tag}</span>
+      <span class="sc-title">${c.label}</span>
+      <span class="sc-desc">${c.desc}</span>
+      <div class="sc-impact" style="color:${c.stockImpacts?.[STOCKS[0].id]>=0?"#1a6b1a":"#C8102E"}">
+        ${c.color==="#1a3a6b"?"📰 실제 역사":c.color==="#1a6b3a"?"🌿 호재 시나리오":c.color==="#8B0000"?"⚠️ 대안 역사":"⚡ 극단 시나리오"}
+      </div>
+    </button>
+  `)).join("");
+
+  setContent(`
+    <div class="fade-in">
+      <div class="card">
+        <div class="card-header">
+          <span>역사의 기로 — 시나리오 선택</span>
+          <span style="color:#C8B88A;font-size:10px">${ev.year}년</span>
+        </div>
+        <div class="card-body">
+          <div style="font-size:11px;color:#888;margin-bottom:12px;line-height:1.8">
+            아래 시나리오 중 하나를 선택하세요.<br>선택 후 AI가 해당 세계선의 경제적 결과를 실시간 생성합니다.
+          </div>
+          ${choiceButtons}
+        </div>
+      </div>
+      <button class="nav-btn" style="background:#F7F3E8;color:#1A1A1A;border:1.5px solid #1A1A1A" onclick="showPortfolio()">← 종목 수정</button>
+    </div>
+  `);
+}
+
+async function selectChoice(idx){
+  const ev = state.currentEvent;
+  const choice = ev.choices[idx];
+  state.currentChoice = choice;
+  state.worldline = choice.nextWorldline || state.worldline;
+
+  // Apply stock impacts from predefined data
+  const impacts = choice.stockImpacts || {};
+  const stockResults = [];
+  STOCKS.forEach(s => {
+    const pct = impacts[s.id] || 0;
+    const oldPrice = state.prices[s.id];
+    const newPrice = Math.max(1, oldPrice * (1 + pct/100));
+    state.prices[s.id] = newPrice;
+    stockResults.push({ stock:s, pct, oldPrice, newPrice });
+  });
+
+  // Now call AI for narrative
+  showLoading(`AI가 "${choice.label}" 세계선의\n경제적 결과를 분석 중...`);
+
+  try {
+    const aiNarrative = await callAI(ev, choice, stockResults);
+    state.aiResult = { choice, stockResults, narrative: aiNarrative };
+    hideLoading();
+    showResult();
+  } catch(e){
+    hideLoading();
+    state.aiResult = { choice, stockResults, narrative: generateFallbackNarrative(choice, stockResults) };
+    showResult();
+  }
+}
+
+async function callAI(ev, choice, stockResults){
+  const topGainers = stockResults.filter(r=>r.pct>0).sort((a,b)=>b.pct-a.pct).slice(0,3);
+  const topLosers = stockResults.filter(r=>r.pct<0).sort((a,b)=>a.pct-b.pct).slice(0,3);
+
+  const prompt = `당신은 한국 경제사 전문가입니다. 아래 역사적 시나리오가 발생했을 때의 경제적 결과를 신문 기사 스타일로 분석해주세요.
+
+역사적 사건: ${ev.headline} (${ev.year}년)
+선택된 시나리오: ${choice.label}
+세계선: ${choice.nextWorldline}
+시나리오 설명: ${choice.desc}
+
+주요 주가 변동:
+- 상승: ${topGainers.map(r=>`${r.stock.name}(${r.pct>0?"+":""}${r.pct}%)`).join(", ")||"없음"}
+- 하락: ${topLosers.map(r=>`${r.stock.name}(${r.pct}%)`).join(", ")||"없음"}
+
+다음 JSON 형식으로만 응답하세요 (다른 텍스트 없이):
+{
+  "headline": "호외 기사 제목 (15자 이내)",
+  "analysis": "2~3문장 경제 분석 (신문 기사 어투, 150자 이내)",
+  "keyStock": "가장 주목할 종목명",
+  "keyReason": "그 이유 한 문장",
+  "nextHint": "다음 이벤트 예고 (한 문장)"
+}`;
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      model:"claude-sonnet-4-6",
+      max_tokens:1000,
+      messages:[{role:"user",content:prompt}]
+    })
+  });
+
+  const data = await response.json();
+  const text = data.content?.find(b=>b.type==="text")?.text || "";
+  const clean = text.replace(/```json|```/g,"").trim();
+  return JSON.parse(clean);
+}
+
+function generateFallbackNarrative(choice, stockResults){
+  const top = stockResults.filter(r=>r.pct>0).sort((a,b)=>b.pct-a.pct)[0];
+  return {
+    headline: choice.label,
+    analysis: `${choice.desc} 이로 인해 시장 전반에 걸쳐 큰 변동이 발생했다.`,
+    keyStock: top?.stock.name || "시장 전반",
+    keyReason: top ? `${top.pct.toFixed(0)}% 상승으로 가장 큰 수혜를 입었다.` : "변동성이 극대화됐다.",
+    nextHint: "다음 역사적 사건이 기다리고 있습니다."
+  };
+}
+
+function showResult(){
+  const { choice, stockResults, narrative } = state.aiResult;
+  const myReturn = calcMyReturn(stockResults);
+
+  // Add to log
+  state.log.push({
+    year: state.currentEvent.year,
+    title: choice.label,
+    myReturn,
+    worldline: state.worldline,
+  });
+  addTicker(`${state.currentEvent.year}년 [${choice.tag}] ${choice.label} · 내 수익 ${fmtP(myReturn)}`);
+  state.turn++;
+
+  updateHUD();
+  updateProgress();
+
+  const gainers = stockResults.filter(r=>r.pct>0).sort((a,b)=>b.pct-a.pct).slice(0,4);
+  const losers = stockResults.filter(r=>r.pct<0).sort((a,b)=>a.pct-b.pct).slice(0,4);
+
+  const stockGrid = [...gainers,...losers].map(r=>`
+    <div class="stock-result-cell">
+      <div class="src-name">${r.stock.name}</div>
+      <div class="src-change" style="color:${r.pct>=0?"#1a6b1a":"#C8102E"}">${fmtP(r.pct)}</div>
+      <div class="src-price">${fmt(r.newPrice)}</div>
+    </div>
+  `).join("");
+
+  setContent(`
+    <div class="fade-in">
+      <div class="card" style="border-color:${myReturn>=0?"#1a6b1a":"#C8102E"}">
+        <div style="background:${myReturn>=0?"#1a6b1a":"#C8102E"};color:#fff;padding:6px;text-align:center;font-size:11px;letter-spacing:4px">
+          ◆ 호외 · 역사의 판결 ◆
+        </div>
+        <div class="result-header">
+          <div class="result-scenario">${narrative.headline || choice.label}</div>
+          <div style="font-size:10px;color:#888;margin-bottom:6px;font-family:sans-serif">${state.worldline}</div>
+          <div class="result-change" style="color:${myReturn>=0?"#1a6b1a":"#C8102E"}">${fmtP(myReturn)}</div>
+          <div style="font-size:11px;color:#888;font-family:sans-serif">내 포트폴리오 수익률</div>
+          <div class="result-desc">${narrative.analysis}</div>
+        </div>
+        <div style="padding:10px 12px;border-bottom:1px solid #D9D3C2">
+          <div style="font-size:10px;color:#888;letter-spacing:1px;margin-bottom:6px">■ 주목 종목</div>
+          <div style="font-size:13px;font-weight:700">${narrative.keyStock}</div>
+          <div style="font-size:11px;color:#555;margin-top:2px">${narrative.keyReason}</div>
+        </div>
+        <div style="padding:8px 0">
+          <div style="font-size:10px;color:#888;letter-spacing:1px;padding:0 12px;margin-bottom:6px">■ 종목별 변동</div>
+          <div class="stock-result-grid">${stockGrid}</div>
+        </div>
+        ${narrative.nextHint?`
+        <div style="padding:10px 12px;background:#F7F3E8;border-top:1px solid #D9D3C2;font-size:11px;color:#7A5C2A;font-style:italic">
+          📡 ${narrative.nextHint}
+        </div>`:""}
+      </div>
+      ${state.turn >= state.maxTurns
+        ? `<button class="nav-btn red" onclick="showGameOver()">최종 결산 보기 →</button>`
+        : `<button class="nav-btn dark" onclick="nextEvent()">다음 역사적 사건 →</button>`
+      }
+    </div>
+  `);
+}
+
+function calcMyReturn(stockResults){
+  // Weighted return based on holdings
+  const totalBefore = Object.entries(state.holdings).reduce((sum,[id,h])=>{
+    const r = stockResults.find(x=>x.stock.id===id);
+    return sum + h.shares*(r?r.oldPrice:state.prices[id]);
+  },0);
+  if(totalBefore < 1) return 0;
+  const totalAfter = Object.entries(state.holdings).reduce((sum,[id,h])=>{
+    return sum + h.shares*state.prices[id];
+  },0);
+  return (totalAfter-totalBefore)/totalBefore*100;
+}
+
+function nextEvent(){
+  const nextId = state.currentChoice?.nextEventId;
+  let nextEv = null;
+
+  if(nextId && FOLLOWUP_EVENTS[nextId]){
+    const fe = FOLLOWUP_EVENTS[nextId];
+    // Build a full event with AI-driven choices
+    nextEv = {
+      ...fe,
+      id: nextId,
+      month: fe.month || "",
+      worldline: state.worldline,
+      choices: generateChoicesForFollowup(fe),
+    };
+  } else if(state.eventQueue.length > 0){
+    nextEv = state.eventQueue.shift();
+  }
+
+  if(!nextEv){ showGameOver(); return; }
+  state.currentEvent = nextEv;
+  state.currentChoice = null;
+  showEvent();
+}
+
+function generateChoicesForFollowup(fe){
+  // Generate plausible choices for follow-up events
+  return [
+    { id:"C1", label:"강세장 베팅 — 전 자산 주식으로", tag:"강세", color:"#1a6b1a",
+      desc:"이 이벤트가 호재로 작용할 것을 확신하고 현금 전부를 주식에 투자한다.",
+      stockImpacts: Object.fromEntries(STOCKS.map(s=>[s.id, Math.floor(Math.random()*60)+10])),
+      nextWorldline: state.worldline+"·강세",
+      nextEventId: null,
+    },
+    { id:"C2", label:"약세장 대비 — 방어적 포지션", tag:"약세", color:"#8B0000",
+      desc:"불확실성에 대비해 주식을 줄이고 현금 비중을 높인다.",
+      stockImpacts: Object.fromEntries(STOCKS.map(s=>[s.id, -(Math.floor(Math.random()*40)+5)])),
+      nextWorldline: state.worldline+"·약세",
+      nextEventId: null,
+    },
+    { id:"C3", label:"섹터 집중 — 수혜 종목에만 올인", tag:"집중", color:"#1a3a6b",
+      desc:"이 이벤트의 최대 수혜 섹터에 집중 투자한다.",
+      stockImpacts: Object.fromEntries(STOCKS.map(s=>[s.id, (Math.random()>0.5?1:-1)*Math.floor(Math.random()*80+20)])),
+      nextWorldline: state.worldline+"·섹터집중",
+      nextEventId: null,
+    },
+  ];
+}
+
+function showGameOver(){
+  state.phase="gameover";
+  const rr = returnRate();
+  const ta = totalAsset();
+
+  const grade = rr>=500?"🏆 전설의 투자자":rr>=200?"🥇 탁월한 투자자":rr>=100?"🥈 우수한 투자자":rr>=0?"🥉 플러스 마감":rr>=-30?"📉 손실 마감":"💸 투자 실패";
+
+  const logRows = state.log.map(l=>`
+    <div class="log-row">
+      <span class="log-year">${l.year}</span>
+      <span class="log-title">${l.title}</span>
+      <span class="log-change" style="color:${l.myReturn>=0?"#1a6b1a":"#C8102E"}">${fmtP(l.myReturn)}</span>
+    </div>
+  `).join("");
+
+  const holdingRows = STOCKS.filter(s=>state.holdings[s.id]?.shares>0).map(s=>{
+    const h = state.holdings[s.id];
+    const val = h.shares*state.prices[s.id];
+    const gain = (state.prices[s.id]-h.avgPrice)/h.avgPrice*100;
+    return `<div class="log-row">
+      <span class="log-year" style="color:${s.color}">${s.id}</span>
+      <span class="log-title">${s.name}</span>
+      <span class="log-change" style="color:${gain>=0?"#1a6b1a":"#C8102E"}">${fmtP(gain)} (${fmt(val)})</span>
+    </div>`;
+  }).join("");
+
+  setContent(`
+    <div class="fade-in">
+      <div class="card">
+        <div style="background:#1A1A1A;color:#F7F3E8;padding:12px;text-align:center">
+          <div style="font-size:9px;letter-spacing:5px;color:#C8B88A;margin-bottom:4px">최종 결산 · 1950~2023</div>
+          <div style="font-size:20px;font-weight:900">投資 大記錄</div>
+        </div>
+        <div class="card-body" style="text-align:center">
+          <div class="go-return" style="color:${rr>=0?"#1a6b1a":"#C8102E"}">${fmtP(rr)}</div>
+          <div class="go-label">₩1,000만 → ${fmt(ta)}</div>
+          <div style="font-size:20px;margin-bottom:4px">${grade}</div>
+          <div style="font-size:11px;color:#888;margin-bottom:14px">세계선: ${state.worldline}</div>
+
+          <div style="text-align:left;border-top:1px solid #1A1A1A;padding-top:10px;margin-bottom:10px">
+            <div style="font-size:10px;letter-spacing:2px;color:#888;margin-bottom:6px">■ 투자 연대기</div>
+            ${logRows}
+          </div>
+
+          ${holdingRows?`
+          <div style="text-align:left;border-top:1px solid #D9D3C2;padding-top:10px">
+            <div style="font-size:10px;letter-spacing:2px;color:#888;margin-bottom:6px">■ 최종 보유 종목</div>
+            ${holdingRows}
+          </div>`:""}
+        </div>
+      </div>
+      <button class="nav-btn red" onclick="restartGame()">↺ 처음부터 다시</button>
+    </div>
+  `);
+}
+
+function startGame(){
+  // Pick 4 random events from ROOT_EVENTS for this run
+  const shuffled = [...ROOT_EVENTS].sort(()=>Math.random()-0.5);
+  state.eventQueue = shuffled.slice(1);
+  state.currentEvent = shuffled[0];
+  state.turn = 0;
+  showEvent();
+}
+
+function restartGame(){
+  state = {
+    cash:10000000,
+    holdings:{},
+    prices: Object.fromEntries(STOCKS.map(s=>[s.id,s.basePrice])),
+    phase:"splash",
+    eventQueue:[],
+    currentEvent:null,
+    currentChoice:null,
+    worldline:"정사",
+    worldlineHistory:[],
+    turn:0,
+    maxTurns:6,
+    log:[],
+    selectedStock:null,
+    orderType:"buy",
+    orderPct:50,
+    aiResult:null,
+    tickerItems:[],
+  };
+  document.getElementById("ticker-inner").textContent = "역사의 흐름 속에서 당신의 선택이 결과를 바꿉니다 · HISTORY MARKET TIMES ·&nbsp;&nbsp;&nbsp;";
+  updateHUD();
+  updateProgress();
+  showSplash();
+}
+
+// ══════════════════════════════════════════
+// PWA INSTALL
+// ══════════════════════════════════════════
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById("install-banner").style.display = "flex";
+});
+
+function installApp(){
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(()=>{ deferredPrompt=null; });
+    document.getElementById("install-banner").style.display="none";
+  }
+}
+
+// Service Worker for PWA
+if("serviceWorker" in navigator){
+  const swCode = `
+    const CACHE = 'history-market-v1';
+    self.addEventListener('install', e => {
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/'])));
+    });
+    self.addEventListener('fetch', e => {
+      e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+    });
+  `;
+  const swBlob = new Blob([swCode],{type:"text/javascript"});
+  const swUrl = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swUrl).catch(()=>{});
+}
+
+// Manifest
+const manifest = {
+  name:"歷史市場 — 역사 주식 시뮬레이터",
+  short_name:"歷史市場",
+  start_url:"/",
+  display:"standalone",
+  background_color:"#F7F3E8",
+  theme_color:"#1A1A1A",
+  icons:[{src:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%231A1A1A'/><text y='70' x='10' font-size='60'>📰</text></svg>",sizes:"192x192",type:"image/svg+xml"}]
+};
+const manifestBlob = new Blob([JSON.stringify(manifest)],{type:"application/json"});
+document.getElementById("manifest-link").href = URL.createObjectURL(manifestBlob);
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+updateHUD();
+updateProgress();
+showSplash();
+</script>
+</body>
+</html>
